@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     const fileName = `Facture_${invoiceData.invoice_meta.invoice_number}_${invoiceData.customer.name.replace(/\s+/g, "_")}.pdf`;
 
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
@@ -101,7 +101,7 @@ export async function GET() {
   try {
     const pdfBuffer = await generateInvoicePdf(DEFAULT_DATA);
 
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",

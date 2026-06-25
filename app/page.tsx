@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
+import { ITEM_CATALOG, formatCatalogPrice, type CatalogItem } from "../lib/itemCatalog";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface InvoiceItem {
@@ -223,6 +224,11 @@ export default function InvoiceBuilder() {
   const [companySaved, setCompanySaved] = useState(false);
   const [customerSaved, setCustomerSaved] = useState(false);
   const [toast, setToast] = useState("");
+  // Catalog state
+  const [catalogCategory, setCatalogCategory] = useState(ITEM_CATALOG[0].id);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogSelected, setCatalogSelected] = useState<Record<string, boolean>>({});
+  const [catalogQty, setCatalogQty] = useState<Record<string, string>>({});
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -421,7 +427,43 @@ export default function InvoiceBuilder() {
 
   // ─────────────────────────────────────────────────────────────────────────────
 
+  // ── Catalog helpers ──
+  const toggleCatalogItem = (id: string) => {
+    setCatalogSelected(prev => ({ ...prev, [id]: !prev[id] }));
+    setCatalogQty(prev => ({ ...prev, [id]: prev[id] || "1" }));
+  };
+
+  const handleAddCatalogToInvoice = () => {
+    const toAdd: typeof items = [];
+    ITEM_CATALOG.forEach(cat => {
+      cat.items.forEach((item: CatalogItem) => {
+        if (catalogSelected[item.id]) {
+          const qty = catalogQty[item.id] || "1";
+          const pu = item.pu_ht;
+          const qteNum = parseFloat(qty) || 1;
+          toAdd.push({
+            description: item.description,
+            sub_description: item.sub_description,
+            pu_ht: formatCatalogPrice(pu),
+            tva: `${item.tva}.00%`,
+            qte: qty,
+            total_ht: formatCatalogPrice(pu * qteNum),
+          });
+        }
+      });
+    });
+    if (toAdd.length === 0) return showToast("⚠️ Select at least one item");
+    setItems(prev => [...prev, ...toAdd]);
+    setCatalogSelected({});
+    setCatalogQty({});
+    showToast(`✅ ${toAdd.length} item(s) added to invoice`);
+    setActiveSection("items");
+  };
+
+  const selectedCount = Object.values(catalogSelected).filter(Boolean).length;
+
   const sections = [
+    { id: "catalog", label: "📋 Catalog" },
     { id: "company", label: "🏢 Company" },
     { id: "customer", label: "👤 Customer" },
     { id: "invoice", label: "🧾 Invoice Info" },
@@ -437,7 +479,14 @@ export default function InvoiceBuilder() {
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
         @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); } 50% { box-shadow: 0 0 0 6px rgba(59,130,246,0); } }
         * { box-sizing: border-box; }
+        .catalog-item-card { transition: all 0.15s; cursor: pointer; }
+        .catalog-item-card:hover { border-color: rgba(59,130,246,0.5) !important; background: rgba(59,130,246,0.06) !important; }
+        .catalog-item-card.selected { border-color: rgba(59,130,246,0.7) !important; background: rgba(59,130,246,0.12) !important; }
+        .cat-tab { transition: all 0.15s; cursor: pointer; border: none; font-family: Inter, Arial, sans-serif; }
+        .cat-tab:hover { background: rgba(255,255,255,0.08) !important; }
+        .qty-input { width: 64px !important; text-align: center; padding: 6px 8px !important; font-size: 14px !important; font-weight: 700 !important; }
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
@@ -528,6 +577,160 @@ export default function InvoiceBuilder() {
 
         {/* Content */}
         <main style={{ flex: 1, overflowY: "auto", padding: "32px 40px" }}>
+
+          {/* ── CATALOG ── */}
+          {activeSection === "catalog" && (
+            <div>
+              <SectionHeader title="📋 Item Catalog" subtitle="Select items with real French market prices — just set the quantity">
+                {selectedCount > 0 && (
+                  <button className="btn btn-primary" onClick={handleAddCatalogToInvoice} style={{ animation: "pulse 1.5s infinite" }}>
+                    ➕ Add {selectedCount} item{selectedCount > 1 ? "s" : ""} to Invoice
+                  </button>
+                )}
+              </SectionHeader>
+
+              {/* Category tabs */}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+                {ITEM_CATALOG.map(cat => (
+                  <button
+                    key={cat.id}
+                    className="cat-tab"
+                    onClick={() => setCatalogCategory(cat.id)}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: 20,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: catalogCategory === cat.id ? "linear-gradient(135deg,#3b82f6,#06b6d4)" : "rgba(255,255,255,0.06)",
+                      color: catalogCategory === cat.id ? "#fff" : "rgba(255,255,255,0.6)",
+                      border: catalogCategory === cat.id ? "none" : "1px solid rgba(255,255,255,0.1)",
+                    }}
+                  >
+                    {cat.emoji} {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search */}
+              <div style={{ marginBottom: 20, position: "relative" }}>
+                <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "rgba(255,255,255,0.3)" }}>🔍</span>
+                <input
+                  value={catalogSearch}
+                  onChange={e => setCatalogSearch(e.target.value)}
+                  placeholder="Search items…"
+                  style={{ paddingLeft: 36 }}
+                />
+              </div>
+
+              {/* Selection banner */}
+              {selectedCount > 0 && (
+                <div style={{ marginBottom: 16, background: "rgba(59,130,246,0.1)", border: "1px solid rgba(59,130,246,0.3)", borderRadius: 10, padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ color: "#93c5fd", fontWeight: 600, fontSize: 13 }}>✅ {selectedCount} item{selectedCount > 1 ? "s" : ""} selected</span>
+                  <button className="btn btn-ghost" onClick={() => setCatalogSelected({})} style={{ fontSize: 11, padding: "4px 10px" }}>Clear all</button>
+                </div>
+              )}
+
+              {/* Items grid */}
+              {(() => {
+                const cat = ITEM_CATALOG.find(c => c.id === catalogCategory);
+                if (!cat) return null;
+                const filtered = catalogSearch.trim()
+                  ? cat.items.filter(it =>
+                      it.description.toLowerCase().includes(catalogSearch.toLowerCase()) ||
+                      it.sub_description.toLowerCase().includes(catalogSearch.toLowerCase())
+                    )
+                  : cat.items;
+                return (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+                    {filtered.map(item => {
+                      const isSelected = !!catalogSelected[item.id];
+                      return (
+                        <div
+                          key={item.id}
+                          className={`catalog-item-card${isSelected ? " selected" : ""}`}
+                          style={{
+                            background: "rgba(255,255,255,0.03)",
+                            border: "1.5px solid rgba(255,255,255,0.08)",
+                            borderRadius: 12,
+                            padding: 16,
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 10,
+                          }}
+                          onClick={() => toggleCatalogItem(item.id)}
+                        >
+                          <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                            {/* Checkbox */}
+                            <div style={{
+                              width: 20, height: 20, borderRadius: 5,
+                              border: isSelected ? "2px solid #3b82f6" : "2px solid rgba(255,255,255,0.2)",
+                              background: isSelected ? "#3b82f6" : "transparent",
+                              flexShrink: 0, marginTop: 1,
+                              display: "flex", alignItems: "center", justifyContent: "center",
+                              transition: "all 0.15s",
+                            }}>
+                              {isSelected && <span style={{ color: "#fff", fontSize: 11, fontWeight: 700 }}>✓</span>}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ color: "#f1f5f9", fontWeight: 600, fontSize: 13, lineHeight: 1.3 }}>{item.description}</div>
+                              {item.sub_description && (
+                                <div style={{ color: "rgba(255,255,255,0.35)", fontSize: 11, marginTop: 4, lineHeight: 1.4 }}>{item.sub_description}</div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                              <span style={{ background: "rgba(59,130,246,0.15)", color: "#60a5fa", fontWeight: 700, fontSize: 13, padding: "3px 10px", borderRadius: 20 }}>
+                                {formatCatalogPrice(item.pu_ht)}
+                              </span>
+                              <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 11 }}>/ {item.unit}</span>
+                              <span style={{ color: "rgba(255,255,255,0.25)", fontSize: 11 }}>TVA {item.tva}%</span>
+                            </div>
+
+                            {/* Quantity input */}
+                            {isSelected && (
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }} onClick={e => e.stopPropagation()}>
+                                <button
+                                  onClick={() => setCatalogQty(prev => ({ ...prev, [item.id]: String(Math.max(1, (parseFloat(prev[item.id] || "1") || 1) - 1) ) }))}
+                                  style={{ width: 24, height: 24, borderRadius: 6, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.07)", color: "#fff", cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}
+                                >−</button>
+                                <input
+                                  className="qty-input"
+                                  type="number"
+                                  min="1"
+                                  value={catalogQty[item.id] || "1"}
+                                  onChange={e => setCatalogQty(prev => ({ ...prev, [item.id]: e.target.value }))}
+                                />
+                                <button
+                                  onClick={() => setCatalogQty(prev => ({ ...prev, [item.id]: String((parseFloat(prev[item.id] || "1") || 1) + 1) }))}
+                                  style={{ width: 24, height: 24, borderRadius: 6, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.07)", color: "#fff", cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}
+                                >+</button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {filtered.length === 0 && (
+                      <div style={{ gridColumn: "1/-1", textAlign: "center", color: "rgba(255,255,255,0.25)", padding: 40, fontSize: 14 }}>
+                        No items match your search.
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Bottom add button */}
+              {selectedCount > 0 && (
+                <div style={{ marginTop: 24, display: "flex", justifyContent: "flex-end" }}>
+                  <button className="btn btn-primary" onClick={handleAddCatalogToInvoice} style={{ padding: "12px 32px", fontSize: 14 }}>
+                    ➕ Add {selectedCount} selected item{selectedCount > 1 ? "s" : ""} to Invoice
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ── COMPANY ── */}
           {activeSection === "company" && (
