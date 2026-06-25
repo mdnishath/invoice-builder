@@ -1,8 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Invoice Builder
+
+A modern, fast, and feature-rich invoice builder application built with **Next.js**, **React**, and **TypeScript**.
+
+## Features
+
+- **Company Management**: Save and manage multiple company profiles, including logos, addresses, and legal details.
+- **Customer Management**: Save your clients' information for quick reuse.
+- **Dynamic Line Items**: Easily add, edit, and remove invoice line items. Automatically calculates HT, TVA, and TTC.
+- **Custom Logos**: Upload and persist custom logos (e.g., RGE QualiPV, Company Logo) that will appear on the generated invoice.
+- **PDF Generation**: Generate beautiful, professional PDF invoices directly from the browser.
+- **Local Storage Integration**: All your data (companies, customers, logos) is securely saved in your browser's local storage so you never lose your work.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+Ensure you have Node.js installed on your machine.
+
+### Installation
+
+1. Clone this repository (or download the source code).
+2. Install dependencies:
+
+```bash
+npm install
+# or
+yarn install
+# or
+pnpm install
+```
+
+### Running the Development Server
+
+Start the application locally:
 
 ```bash
 npm run dev
@@ -10,27 +40,17 @@ npm run dev
 yarn dev
 # or
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Technologies Used
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Framework**: Next.js (App Router)
+- **Library**: React
+- **Language**: TypeScript
+- **Styling**: Vanilla CSS (CSS-in-JS & globals.css)
 
-## Learn More
+## License
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project is licensed under the MIT License.
